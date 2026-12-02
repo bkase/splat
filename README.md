@@ -34,7 +34,7 @@ The exponential bound uses zero-based round indices. Current-vector lengths are 
 
 Here `Q` sets the first folded tolerance before rounding. With exact thresholds the initial tolerance is `3Q`. The sampled vector has twice the length of the folded vector; this distinction matters when converting to an initial-tolerance convention.
 
-The Reed-Solomon instance pairs evaluation points as `(a, -a)` and passes to `a²` at the next level. Polynomial even/odd decomposition proves recursive completeness. The distance lower bound at distinct points is proved from polynomial root counting. The challenge code contains all rows `(1, α)` and has distance at least `|F| - 1`.
+The Reed-Solomon instance pairs evaluation points as `(a, -a)` and passes to `a²` at the next level. Polynomial even/odd decomposition proves recursive completeness. The honest folding identity agrees with `friFold` when paired points are nonzero and `2 ≠ 0`. The distance lower bound at distinct points is proved from polynomial root counting. The challenge code contains all rows `(1, α)` and has distance at least `|F| - 1`.
 
 ## Library map
 

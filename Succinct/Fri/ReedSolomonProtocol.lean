@@ -148,6 +148,46 @@ theorem rsSpace_distance (a : Vec F k) (ha : Function.Injective a)
     omega
   exact_mod_cast hw
 
+/-- The recursive prover's even/odd columns give the existing `friFold` operation.
+The domain is written with adjacent pairs here, rather than the block order used by `rsSpace`. -/
+theorem rs_honest_fold_eq (points : Vec F (2 * k)) (a : Vec F k)
+    (c : Fin (2 * s) → F) (alpha : F) (hk : 0 < k)
+    (hpos : ∀ j : Fin k, points ⟨2 * j.val, by omega⟩ = a j)
+    (hneg : ∀ j : Fin k, points ⟨2 * j.val + 1, by omega⟩ = -a j)
+    (ha : ∀ j, a j ≠ 0) (h2 : (2 : F) ≠ 0) :
+    (fun j : Fin k => friFold (reedSolomonEval points c) alpha points (by omega)
+      ⟨j.val, by omega⟩) =
+      reedSolomonEval (fun i => a i ^ 2) (fun i => rsEven c i + alpha * rsOdd c i) := by
+  ext j
+  let E := reedSolomonEval (fun i => a i ^ 2) (rsEven c) j
+  let O := reedSolomonEval (fun i => a i ^ 2) (rsOdd c) j
+  have hp : reedSolomonEval points c ⟨2 * j.val, by omega⟩ = E + a j * O := by
+    simpa [reedSolomonEval, hpos j, E, O] using rs_split_eval c (a j)
+  have hn : reedSolomonEval points c ⟨2 * j.val + 1, by omega⟩ = E - a j * O := by
+    simpa [reedSolomonEval, hneg j, E, O, neg_sq, sub_eq_add_neg] using rs_split_eval c (-a j)
+  have heval : reedSolomonEval (fun i => a i ^ 2)
+      (fun i => rsEven c i + alpha * rsOdd c i) j = E + alpha * O := by
+    simp [reedSolomonEval, E, O, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
+  rw [heval]
+  change (reedSolomonEval points c ⟨2 * j.val, by omega⟩ +
+    reedSolomonEval points c ⟨2 * j.val + 1, by omega⟩) / 2 + alpha *
+    (reedSolomonEval points c ⟨2 * j.val, by omega⟩ -
+      reedSolomonEval points c ⟨2 * j.val + 1, by omega⟩) /
+      (2 * points ⟨2 * j.val, by omega⟩) = E + alpha * O
+  rw [hp, hn, hpos]
+  exact friFold_algebraic_identity E O (a j) alpha (ha j) h2
+
+/-- The usual FRI fold lies in precisely the RS subspace used by the recursive model. -/
+theorem rs_honest_fold_mem (points : Vec F (2 * k)) (a : Vec F k)
+    (c : Fin (2 * s) → F) (alpha : F) (hk : 0 < k)
+    (hpos : ∀ j : Fin k, points ⟨2 * j.val, by omega⟩ = a j)
+    (hneg : ∀ j : Fin k, points ⟨2 * j.val + 1, by omega⟩ = -a j)
+    (ha : ∀ j, a j ≠ 0) (h2 : (2 : F) ≠ 0) :
+    (fun j : Fin k => friFold (reedSolomonEval points c) alpha points (by omega)
+      ⟨j.val, by omega⟩) ∈ rsSpace (fun i => a i ^ 2) s :=
+  ⟨fun i => rsEven c i + alpha * rsOdd c i,
+    rs_honest_fold_eq points a c alpha hk hpos hneg ha h2⟩
+
 /-- A repeated-squaring Reed-Solomon chain with the distance and threshold conditions
 needed at each reduction. The parent domain is `(a, -a)` and the child domain is `a²`. -/
 inductive RSFriSystem (F : Type*) [Field F] [DecidableEq F] :

@@ -106,6 +106,8 @@ fidelity:
     current-vector denominators N/2^(i-1) and yield exp(-eta Q/(2N)).
     The formalization corrects the sum range to match the prose and final
     constants. The RS instance orders paired points in two blocks (a, -a).
+    A proved identity relates the honest columns to the existing adjacent-pair
+    friFold operation when the paired points are nonzero and 2 is nonzero.
     Challenge.lean contains only Mathlib imports and five deliberate theorem
     holes. Solution.lean discharges them without additional axioms.
 
@@ -168,7 +170,8 @@ alignment:
         adaptive strategy on the same repeated-squaring chain. The code
         with rows (1, alpha) has distance at least `|F| - 1`, giving the exact
         error factor 1/|F|. Squared-domain distinctness and per-round
-        distance inequalities are explicit validity hypotheses.
+        distance inequalities are explicit validity hypotheses. The honest-fold
+        identity connects this model to the existing friFold operation.
 
 acknowledgements: >-
   Mathlib and its contributors, together with Harmonic's Aristotle agent
