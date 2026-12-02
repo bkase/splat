@@ -59,11 +59,36 @@ status:
   sorry_in_definitions: 0
   axioms: []
   main_results:
-    - "SPLAT.subspace_distance_check_two_col"
-    - "SPLAT.subspace_distance_check_near_code"
-    - "SPLAT.basis_aligned_distance_reduction"
-    - "SPLAT.generalized_fri_soundness"
-    - "SPLAT.fri_rs_correctness"
+    - declaration: "SPLAT.subspace_distance_check_two_col"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.subspace_distance_check_near_code"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.basis_aligned_distance_reduction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.generalized_fri_soundness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.fri_rs_correctness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
 
 automation:
   methods:
@@ -113,7 +138,7 @@ fidelity:
 
 review:
   status: "self-assessed"
-  reviewers: []
+  reviewers: [huitseeker]
   notes: >-
     The expanded statements compile and the local Palomar Comparator accepts
     all five solutions in Lean's kernel and NanoDa. Only the three standard
