@@ -76,7 +76,7 @@ lemma geometric_schedule_budgets {k : ℕ} (length tolerance samples : Fin k →
       (mul_le_mul (hsamples i) (hlower i) (by positivity) (by positivity)) (by positivity)
 
 /-- The error sum has the paper's closed form when its threshold and sampling budgets hold.
-`Q` is the tolerance of the first folded vector; the initial tolerance is at least `3Q`.
+`Q` sets the first folded tolerance before rounding. With exact thresholds the initial tolerance is `3Q`.
 The next lemma derives the budgets from the geometric schedules. -/
 theorem fri_error_sum_closed_form {k : ℕ} (length tolerance samples : Fin k → ℕ)
     (δ Q N η : ℝ) (hδ : 0 ≤ δ) (hQ : 0 ≤ Q) (hN : 0 < N) (hη : 0 ≤ η)
