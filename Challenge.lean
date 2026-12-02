@@ -1,243 +1,302 @@
 module
 
 public import Mathlib.Tactic
-public import Mathlib.Algebra.Module.Submodule.Basic
-public import Mathlib.Data.Fintype.Card
 public import Mathlib.Probability.UniformOn
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.LinearAlgebra.Matrix.Notation
 
 set_option warningAsError false
--- The deliberate `sorry`s below are the holes this repository's `Solution.lean`
--- discharges; they are expected by the Palomar Comparator layout.
 
 public section
 
-/-!
-# Advertised statement
-
-This module states eleven results from Evans and Angeris,
-*Succinct Proofs and Linear Algebra* (eprint 2023/1478).
-
-The FRI statements cover proximity preservation, the bad-challenge bound,
-Reed-Solomon completeness, and soundness against a fixed witness under one
-challenge or independent repetitions. The remaining statements cover unique
-decoding, code-distance bounds, and randomized polynomial and matrix checks.
-The repetition theorem concerns the same fold and witness throughout. The
-complete recursive FRI protocol is outside these statements.
-
-The declarations use Mathlib notions and the support definitions below.
-Probability bounds measure acceptance together with a false conclusion,
-following the paper's probabilistic implication calculus.
--/
+noncomputable section
+open scoped BigOperators ENNReal
+open MeasureTheory ProbabilityTheory
 
 namespace SPLAT
 
-open scoped ENNReal
+universe u
+variable {F : Type u} [Field F] [DecidableEq F]
+variable {k n m s q₀ : ℕ}
 
-/-- The Hamming weight of a vector: the number of nonzero coordinates. -/
+abbrev Vec (F : Type*) (n : ℕ) := Fin n → F
+abbrev Mat (F : Type*) (m n : ℕ) := Matrix (Fin m) (Fin n) F
+
 @[expose]
-def weightVec {F : Type*} [Field F] [DecidableEq F] {k : ℕ} (x : Fin k → F) : ℕ :=
-  Fintype.card { i : Fin k | x i ≠ 0 }
+def weightVec (x : Vec F k) : ℕ := Fintype.card {i : Fin k | x i ≠ 0}
 
-/-- The FRI fold of a vector `v` with challenge `α` and evaluation points
-`eval_points`: coordinate `j` of the fold combines the pair
-`(v_{2j}, v_{2j+1})` as
-
-`(v_{2j} + v_{2j+1}) / 2 + α * (v_{2j} - v_{2j+1}) / (2 * eval_points_{2j})`,
-
-the decomposition of the underlying polynomial into its even and odd
-parts, as in §4 of the paper. -/
 @[expose]
-def friFold {F : Type*} [Field F] {k : ℕ} (v : Fin k → F) (α : F)
-    (eval_points : Fin k → F) (hk : k > 0) : Fin (k / 2) → F :=
-  fun j =>
-    let i1 : Fin k := ⟨2 * j.val, Nat.lt_of_lt_of_le
-      ((Nat.mul_lt_mul_left (a := 2) Nat.zero_lt_two).mpr j.isLt) (Nat.mul_div_le k 2)⟩
-    let i2 : Fin k := ⟨2 * j.val + 1, Nat.lt_of_lt_of_le
-      (Nat.succ_lt_succ (Nat.lt_succ_self (2 * j.val)))
-      (Nat.le_trans (Nat.mul_le_mul_left 2 (Nat.succ_le_of_lt j.isLt))
-        (Nat.mul_div_le k 2))⟩
-    (v i1 + v i2) / 2 + α * (v i1 - v i2) / (2 * eval_points i1)
+def ProbImpEv {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (A B : Set Ω) (p : ℝ≥0∞) : Prop := μ (A ∩ Bᶜ) ≤ p
 
-/-- **FRI one-step proximity reduction** (§4.2 of the paper).
-
-Let `V ⊆ F^k` be a linear subspace all of whose nonzero elements have
-Hamming weight at least `d`, and let `v` be `q`-close to `V`. For any
-challenge `α`, the FRI fold of `v` is `q`-close to the set of folds of
-elements of `V`: folding cannot increase the distance of `v` to the
-code. -/
-theorem fri_folding_preserves_proximity {F : Type*} [Field F] [DecidableEq F] {k : ℕ}
-    (eval_points : Fin k → F)
-    (h_distinct : ∀ i j : Fin k, i ≠ j → eval_points i ≠ eval_points j)
-    (V : Submodule F (Fin k → F))
-    (d : ℕ)
-    (h_dist : ∀ v ∈ V, v ≠ 0 → weightVec v ≥ d)
-    (v : Fin k → F)
-    (q : ℕ)
-    (h_close : ∃ w ∈ V, weightVec (v - w) ≤ q)
-    (α : F)
-    (hk : k > 0)
-    (hk_even : k % 2 = 0) :
-    ∃ w_next ∈ {w : Fin (k / 2) → F | ∃ v ∈ V, w = friFold v α eval_points hk},
-      weightVec (friFold v α eval_points hk - w_next) ≤ q := by
-  sorry
-
-/-- **Bad-challenge bound** for the FRI fold (§4.2 of the paper).
-
-For distinct vectors `v ≠ w` over an even-length domain with nonzero
-evaluation points and `2 ≠ 0`, the set of challenges `α` for which the
-folds of `v` and `w` agree has cardinality at most `k / 2`. -/
-theorem bad_alpha_set_bound {F : Type*} [Field F] [DecidableEq F] [Fintype F] {k : ℕ}
-    (v w : Fin k → F) (eval_points : Fin k → F)
-    (hk : k > 0) (hk_even : k % 2 = 0)
-    (hω : ∀ i : Fin k, eval_points i ≠ 0)
-    (h2 : (2 : F) ≠ 0)
-    (hvw : v ≠ w) :
-    Fintype.card {α : F | friFold v α eval_points hk = friFold w α eval_points hk}
-      ≤ k / 2 := by
-  sorry
-
-noncomputable section
-
-/-- Evaluate a polynomial given by its first `n` coefficients. -/
 @[expose]
-def reedSolomonEval {F : Type*} [Field F] {k n : ℕ}
-    (points : Fin k → F) (coeffs : Fin n → F) : Fin k → F :=
-  fun i => ∑ j : Fin n, coeffs j * points i ^ j.val
+def subspaceDistance (V : Submodule F (Vec F k)) : WithTop ℕ :=
+  sInf { w : WithTop ℕ | ∃ x : Vec F k, x ∈ V ∧ x ≠ 0 ∧ w = weightVec x }
 
-/-- Minimum weight of an encoding of a nonzero message. For injective generators,
-    this is the minimum weight of a nonzero codeword in the image. -/
+
 @[expose]
-def codeDistance {F : Type*} [Field F] [DecidableEq F] {m n : ℕ}
-    (G : Matrix (Fin m) (Fin n) F) : WithTop ℕ :=
-  sInf {w : WithTop ℕ | ∃ x : Fin n → F, x ≠ 0 ∧ w = weightVec (G.mulVec x)}
+def nonZeroRows (X : Mat F k n) : ℕ :=
+  Fintype.card { i : Fin k | X.row i ≠ 0 }
 
-/-- The Kronecker matrix, with pairs of indices flattened in row-major order. -/
 @[expose]
-def kroneckerMatrix {F : Type*} [Field F] {m n m' n' : ℕ}
-    (G' : Matrix (Fin m') (Fin n') F) (G : Matrix (Fin m) (Fin n) F) :
-    Matrix (Fin (m' * m)) (Fin (n' * n)) F :=
-  fun p q =>
-    G' ⟨p.val / m, Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq p.isLt (Nat.mul_comm m' m))⟩
-      ⟨q.val / n, Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq q.isLt (Nat.mul_comm n' n))⟩ *
-    G ⟨p.val % m, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.lt_of_le_of_lt (Nat.zero_le _) p.isLt))⟩
-      ⟨q.val % n, Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.lt_of_le_of_lt (Nat.zero_le _) q.isLt))⟩
+def col (A : Mat F k n) (j : Fin n) : Vec F k :=
+  fun i => A i j
 
-/-- Minimum weight of a nonzero vector in a subspace. -/
 @[expose]
-def subspaceDistance {F : Type*} [Field F] [DecidableEq F] {k : ℕ}
-    (V : Submodule F (Fin k → F)) : WithTop ℕ :=
-  sInf {w : WithTop ℕ | ∃ x : Fin k → F, x ∈ V ∧ x ≠ 0 ∧ w = weightVec x}
+def qCloseToSubspace (X : Mat F k n) (V : Submodule F (Vec F k)) (q : ℕ) : Prop :=
+  ∃ Y : Mat F k n,
+    (∀ j : Fin n, col Y j ∈ V) ∧
+    (nonZeroRows (X - Y) ≤ q)
 
-/-- Number of rows containing a nonzero entry. -/
 @[expose]
-def nonZeroRows {F : Type*} [Field F] [DecidableEq F] {k n : ℕ}
-    (X : Matrix (Fin k) (Fin n) F) : ℕ :=
-  Fintype.card {i : Fin k | X.row i ≠ 0}
+def codeHasDistanceAtLeast (G : Mat F m n) (d : ℕ) : Prop :=
+  ∀ x : Vec F n, x ≠ 0 → weightVec (Matrix.mulVec G x) ≥ d
 
-/-- A Reed-Solomon codeword folds to an evaluation with half as many coefficients. -/
-theorem fri_completeness {F : Type*} [Field F] [DecidableEq F] {k n : ℕ}
-    (eval_points : Fin k → F) (folded_eval_points : Fin (k / 2) → F)
-    (coeffs : Fin n → F) (α : F) (hk : k > 0) (hk_even : k % 2 = 0)
-    (h_coset_structure : ∀ j : Fin (k / 2),
-      eval_points ⟨2 * j.val, Nat.lt_of_lt_of_le
-        ((Nat.mul_lt_mul_left (a := 2) Nat.zero_lt_two).mpr j.isLt) (Nat.mul_div_le k 2)⟩ ^ 2 = folded_eval_points j)
-    (h_coset_neg : ∀ j : Fin (k / 2),
-      eval_points ⟨2 * j.val + 1, Nat.lt_of_lt_of_le
-        (Nat.succ_lt_succ (Nat.lt_succ_self (2 * j.val)))
-        (Nat.le_trans (Nat.mul_le_mul_left 2 (Nat.succ_le_of_lt j.isLt))
-          (Nat.mul_div_le k 2))⟩ =
-        -eval_points ⟨2 * j.val, Nat.lt_of_lt_of_le
-        ((Nat.mul_lt_mul_left (a := 2) Nat.zero_lt_two).mpr j.isLt) (Nat.mul_div_le k 2)⟩)
-    (h_nonzero : ∀ i : Fin k, eval_points i ≠ 0) (h2 : (2 : F) ≠ 0) :
-    ∃ folded_coeffs : Fin ((n + 1) / 2) → F,
-      friFold (reedSolomonEval eval_points coeffs) α eval_points hk =
-        reedSolomonEval folded_eval_points folded_coeffs := by
+@[expose]
+def columnCombination (X : Mat F k n) (G : Mat F m n) (r : Fin m) : Vec F k :=
+  Matrix.mulVec X (G r)
+
+@[expose]
+def vectorClose (x : Vec F k) (V : Submodule F (Vec F k)) (q : ℕ) : Prop :=
+  ∃ y ∈ V, weightVec (x - y) ≤ q
+
+@[expose]
+def reconstruct (T₀ T₁ : Mat F n k) (X : Mat F k 2) : Vec F n :=
+  Matrix.mulVec T₀ (col X 0) + Matrix.mulVec T₁ (col X 1)
+
+@[expose]
+def BasisAligned (T₀ T₁ : Mat F n k)
+    (V : Submodule F (Vec F n)) (V' : Submodule F (Vec F k)) (q q' : ℕ) : Prop :=
+  ∀ X : Mat F k 2, qCloseToSubspace X V' q → vectorClose (reconstruct T₀ T₁ X) V q'
+
+@[expose]
+def halvingT₀ (k : ℕ) : Mat F (k + k) k :=
+  fun i j => Fin.append (fun r => if r = j then 1 else 0)
+    (fun r => if r = j then 1 else 0) i
+
+@[expose]
+def halvingT₁ (a : Vec F k) : Mat F (k + k) k :=
+  fun i j => Fin.append (fun r => if r = j then a r else 0)
+    (fun r => if r = j then -a r else 0) i
+
+inductive FriSystem (F : Type u) [Field F] [DecidableEq F] :
+    (n : ℕ) → Submodule F (Vec F n) → ℕ → Type _ where
+  | terminal (n : ℕ) (V : Submodule F (Vec F n)) (q : ℕ) : FriSystem F n V q
+  | step {n k : ℕ} (V : Submodule F (Vec F n)) (V' : Submodule F (Vec F k))
+      (q₀ q t : ℕ) (T₀ T₁ : Mat F n k)
+      (next : FriSystem F k V' q) : FriSystem F n V q₀
+
+namespace FriSystem
+
+variable {V : Submodule F (Vec F n)}
+
+@[expose]
+def Valid : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → Prop
+  | _, _, _, .terminal .. => True
+  | n, V, _, .step _ V' q₀ q _ T₀ T₁ next =>
+      0 < n ∧ ((4 * q : ℕ) : WithTop ℕ) < subspaceDistance V' ∧
+      BasisAligned T₀ T₁ V V' q (2 * q) ∧ 3 * q ≤ q₀ ∧ Valid next
+
+@[expose]
+def Challenges (m : ℕ) : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → Type
+  | _, _, _, .terminal .. => Unit
+  | n, _, _, .step _ _ _ _ t _ _ next =>
+      (Fin m × (Fin t → Fin n)) × Challenges m next
+
+instance challengesFintype (m : ℕ) (P : FriSystem F n V q₀) : Fintype (Challenges m P) := by
+  induction P with
+  | terminal => exact inferInstanceAs (Fintype Unit)
+  | step _ _ _ _ t _ _ next ih =>
+    letI := ih
+    exact inferInstanceAs (Fintype ((_ × _) × Challenges m next))
+
+instance challengesMeasurableSpace (m : ℕ) (P : FriSystem F n V q₀) :
+    MeasurableSpace (Challenges m P) := by
+  induction P with
+  | terminal => exact inferInstanceAs (MeasurableSpace Unit)
+  | step _ _ _ _ t _ _ next ih =>
+    letI := ih
+    exact inferInstanceAs (MeasurableSpace ((_ × _) × Challenges m next))
+
+instance challengesMeasurableSingleton (m : ℕ) (P : FriSystem F n V q₀) :
+    MeasurableSingletonClass (Challenges m P) := by
+  induction P with
+  | terminal => exact inferInstanceAs (MeasurableSingletonClass Unit)
+  | step _ _ _ _ t _ _ next ih =>
+    have := ih
+    exact inferInstanceAs (MeasurableSingletonClass ((_ × _) × Challenges m next))
+
+@[expose]
+def Strategy (m : ℕ) : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → Type u
+  | _, _, _, .terminal .. => PUnit.{u + 1}
+  | _, _, _, @FriSystem.step _ _ _ n k _ _ _ _ t _ _ next =>
+      Mat F k 2 × ((Fin m × (Fin t → Fin n)) → Strategy m next)
+
+@[expose]
+def randomness (m : ℕ) : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    (P : FriSystem F n V q) → Measure (Challenges m P)
+  | _, _, _, .terminal .. => Measure.dirac ()
+  | n, _, _, .step _ _ _ _ t _ _ next =>
+      ((uniformOn (Set.univ : Set (Fin m))).prod
+        (uniformOn (Set.univ : Set (Fin t → Fin n)))).prod (randomness m next)
+
+@[expose]
+def Accept {m : ℕ} (G : Mat F m 2) : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    (P : FriSystem F n V q) → Strategy m P → Vec F n → Challenges m P → Prop
+  | _, V, _, .terminal .., _, y, _ => y ∈ V
+  | _, _, _, .step _ _ _ _ _ T₀ T₁ next, strategy, y, ω =>
+      (∀ j, y (ω.1.2 j) = reconstruct T₀ T₁ strategy.1 (ω.1.2 j)) ∧
+      Accept G next (strategy.2 ω.1) (columnCombination strategy.1 G ω.1.1) ω.2
+
+@[expose]
+def error (m d : ℕ) : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → ℝ≥0∞
+  | _, _, _, .terminal .. => 0
+  | n, _, _, .step _ _ _ q t _ _ next =>
+      (((q + 1 : ℕ) : ℝ≥0∞) * (1 - (d : ℝ≥0∞) / m) +
+        (1 - ((q + 1 : ℕ) : ℝ≥0∞) / n) ^ t) + error m d next
+
+@[expose]
+def parameters : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → List (ℕ × ℕ × ℕ)
+  | _, _, _, .terminal .. => []
+  | n, _, _, .step _ _ _ q t _ _ next => (n, q, t) :: parameters next
+
+@[expose]
+def Splits : {n : ℕ} → {V : Submodule F (Vec F n)} → {q : ℕ} →
+    FriSystem F n V q → Prop
+  | _, _, _, .terminal .. => True
+  | _, V, _, .step _ V' _ _ _ T₀ T₁ next =>
+      (∀ y ∈ V, ∃ X, (∀ j, col X j ∈ V') ∧ reconstruct T₀ T₁ X = y) ∧ Splits next
+
+end FriSystem
+
+@[expose]
+def reedSolomonEval (points : Fin k → F) (coeffs : Fin s → F) : Vec F k :=
+  fun i => ∑ j : Fin s, coeffs j * points i ^ j.val
+
+@[expose]
+def friFieldGenerator (F : Type*) [Field F] [DecidableEq F] [Fintype F] :
+    Mat F (Fintype.card F) 2 := fun r => ![1, (Fintype.equivFin F).symm r]
+
+@[expose]
+def rsSpace (a : Vec F k) (s : ℕ) : Submodule F (Vec F k) where
+  carrier := {v | ∃ c : Fin s → F, v = reedSolomonEval a c}
+  zero_mem' := ⟨0, by ext; simp [reedSolomonEval]⟩
+  add_mem' := by
+    rintro v w ⟨c, rfl⟩ ⟨d, rfl⟩
+    exact ⟨c + d, by ext; simp [reedSolomonEval, add_mul, Finset.sum_add_distrib]⟩
+  smul_mem' := by
+    rintro r v ⟨c, rfl⟩
+    exact ⟨r • c, by ext; simp [reedSolomonEval, Finset.mul_sum, mul_assoc]⟩
+
+inductive RSFriSystem (F : Type*) [Field F] [DecidableEq F] :
+    {k s : ℕ} → Vec F k → ℕ → Type _ where
+  | terminal {k : ℕ} (a : Vec F k) (s q : ℕ) : RSFriSystem F (s := s) a q
+  | step {k s : ℕ} (a : Vec F k) (q₀ q t : ℕ)
+      (next : RSFriSystem F (s := s) (fun i => a i ^ 2) q) :
+      RSFriSystem F (s := 2 * s) (Fin.append a (-a)) q₀
+
+namespace RSFriSystem
+
+variable {a : Vec F k}
+
+@[expose]
+def Valid : {k s : ℕ} → {a : Vec F k} → {q : ℕ} → RSFriSystem F (s := s) a q → Prop
+  | _, _, _, _, .terminal .. => True
+  | _, _, _, _, @RSFriSystem.step _ _ _ k s a q₀ q _ next =>
+      0 < s ∧ s ≤ k ∧ Function.Injective (fun i => a i ^ 2) ∧
+        4 * q < k - s + 1 ∧ 3 * q ≤ q₀ ∧ Valid next
+
+@[expose]
+def toFriSystem : {k s : ℕ} → {a : Vec F k} → {q : ℕ} →
+    RSFriSystem F (s := s) a q → FriSystem F k (rsSpace a s) q
+  | k, s, a, q, .terminal .. => .terminal k (rsSpace a s) q
+  | _, _, _, _, .step a q₀ q t next =>
+      .step _ _ q₀ q t (halvingT₀ _) (halvingT₁ a) (toFriSystem next)
+
+end RSFriSystem
+
+/-- Two-column generalized subspace distance check (§3.2.3), for arbitrary linear challenge codes. -/
+theorem subspace_distance_check_two_col (G : Mat F m 2) (d : ℕ)
+    (hG : codeHasDistanceAtLeast G d) (hm : 0 < m) (hd : d ≤ m)
+    (V : Submodule F (Vec F k)) (X : Mat F k 2) (q : ℕ)
+    (hq : ((4 * q : ℕ) : WithTop ℕ) < subspaceDistance V) :
+    ProbImpEv (uniformOn (Set.univ : Set (Fin m)))
+      {r | vectorClose (columnCombination X G r) V q}
+      {_r | qCloseToSubspace X V q}
+      ((q + 1 : ℕ) * (1 - (d : ℝ≥0∞) / m)) := by
   sorry
 
-/-- A single fold check against a fixed witness has error at most `(k/2)/|F|`. -/
-theorem fri_single_round_soundness {F : Type*} [Field F] [DecidableEq F] [Fintype F]
-    [MeasurableSpace F] [MeasurableSingletonClass F] {k : ℕ}
-    (V : Submodule F (Fin k → F)) (v w : Fin k → F) (hwV : w ∈ V) (q : ℕ)
-    (eval_points : Fin k → F) (hk : k > 0) (hk_even : k % 2 = 0)
-    (hω : ∀ i : Fin k, eval_points i ≠ 0) (h2 : (2 : F) ≠ 0) :
-    ProbabilityTheory.uniformOn (Set.univ : Set F)
-      ({α : F | friFold v α eval_points hk = friFold w α eval_points hk} ∩
-        {α : F | ∃ u ∈ V, weightVec (v - u) ≤ q}ᶜ) ≤
-      (↑(k / 2) : ℝ≥0∞) / Fintype.card F := by
+/-- General-column subspace distance check in the strict near-code regime (Appendix C.1). -/
+theorem subspace_distance_check_near_code (G : Mat F m n) (d : ℕ)
+    (hG : codeHasDistanceAtLeast G d) (hm : 0 < m) (hd : d ≤ m)
+    (V : Submodule F (Vec F k)) (X : Mat F k n) (q : ℕ)
+    (hnear : ∃ Y : Mat F k n, (∀ j, col Y j ∈ V) ∧
+      ((nonZeroRows (X - Y) + q : ℕ) : WithTop ℕ) < subspaceDistance V) :
+    ProbImpEv (uniformOn (Set.univ : Set (Fin m)))
+      {r | vectorClose (columnCombination X G r) V q}
+      {_r | qCloseToSubspace X V q}
+      ((q + 1 : ℕ) * (1 - (d : ℝ≥0∞) / m)) := by
   sorry
 
-/-- Independent repetitions of the same fixed-witness fold check multiply its error.
-This is a repetition bound for one fold, without recursive protocol commitments. -/
-theorem fri_multi_round_soundness {F : Type*} [Field F] [DecidableEq F] [Fintype F]
-    [MeasurableSpace F] [MeasurableSingletonClass F] {k : ℕ}
-    (l : ℕ) (V : Submodule F (Fin k → F)) (v w : Fin k → F) (hwV : w ∈ V) (q : ℕ)
-    (eval_points : Fin k → F) (hk : k > 0) (hk_even : k % 2 = 0)
-    (hω : ∀ i : Fin k, eval_points i ≠ 0) (h2 : (2 : F) ≠ 0) :
-    ProbabilityTheory.uniformOn (Set.univ : Set (Fin l → F))
-      ({ρ : Fin l → F | ∀ i : Fin l,
-          friFold v (ρ i) eval_points hk = friFold w (ρ i) eval_points hk} ∩
-        {ρ : Fin l → F | ∃ u ∈ V, weightVec (v - u) ≤ q}ᶜ) ≤
-      (↑(k / 2) : ℝ≥0∞) ^ l / (Fintype.card F ^ l) := by
+/-- Basis-aligned one-step distance reduction with independent coordinate samples (§4.1.2). -/
+theorem basis_aligned_distance_reduction (G : Mat F m 2) (d : ℕ)
+    (hG : codeHasDistanceAtLeast G d) (hm : 0 < m) (hd : d ≤ m) (hn : 0 < n)
+    (T₀ T₁ : Mat F n k) (V : Submodule F (Vec F n)) (V' : Submodule F (Vec F k))
+    (q q' q'' t : ℕ) (hq : ((4 * q : ℕ) : WithTop ℕ) < subspaceDistance V')
+    (halign : BasisAligned T₀ T₁ V V' q q') (y : Vec F n) (X : Mat F k 2) :
+    ProbImpEv
+      ((uniformOn (Set.univ : Set (Fin m))).prod
+        (uniformOn (Set.univ : Set (Fin t → Fin n))))
+      {ω | vectorClose (columnCombination X G ω.1) V' q ∧
+        ∀ j, y (ω.2 j) = reconstruct T₀ T₁ X (ω.2 j)}
+      {_ω | vectorClose y V (q' + q'')}
+      (((q + 1 : ℕ) * (1 - (d : ℝ≥0∞) / m)) +
+        (1 - ((q'' + 1 : ℕ) : ℝ≥0∞) / n) ^ t) := by
   sorry
 
-/-- Below half the subspace distance, the nearby matrix is unique. -/
-theorem unique_decoding_radius {F : Type*} [Field F] [DecidableEq F] {k n : ℕ}
-    (V : Submodule F (Fin k → F)) (X : Matrix (Fin k) (Fin n) F) (q : ℕ)
-    (h_close : ∃ Y : Matrix (Fin k) (Fin n) F,
-      (∀ j : Fin n, (fun i => Y i j) ∈ V) ∧ nonZeroRows (X - Y) ≤ q)
-    (h_dist : subspaceDistance V > (2 * q : ℕ)) (hd' : subspaceDistance V ≠ ⊤) :
-    ∃! Y : Matrix (Fin k) (Fin n) F,
-      ∃ Ξ : Matrix (Fin k) (Fin n) F,
-        X = Y + Ξ ∧ (∀ j : Fin n, (fun i => Y i j) ∈ V) ∧ nonZeroRows Ξ ≤ q := by
+/-- Adaptive recursive generalized FRI soundness (§4.2), with summed and geometric-schedule bounds.
+`Q` is the first folded tolerance and `N` the initial length; round indices start at zero. -/
+theorem generalized_fri_soundness (G : Mat F m 2) (d : ℕ)
+    (hG : codeHasDistanceAtLeast G d) (hm : 0 < m) (hd : d ≤ m)
+    (V : Submodule F (Vec F n)) (P : FriSystem F n V q₀) (hvalid : FriSystem.Valid P)
+    (strategy : FriSystem.Strategy m P) (y : Vec F n) :
+    ProbImpEv (FriSystem.randomness m P) {ω | FriSystem.Accept G P strategy y ω}
+      {_ω | vectorClose y V q₀} (FriSystem.error m d P) ∧
+    ∀ (Q N η : ℝ), 0 ≤ Q → 0 < N → 0 ≤ η →
+      (∀ i : Fin (FriSystem.parameters P).length, ((FriSystem.parameters P).get i).1 > 0) →
+      (∀ i : Fin (FriSystem.parameters P).length,
+        (((FriSystem.parameters P).get i).1 : ℝ) = N / 2 ^ i.val) →
+      (∀ i : Fin (FriSystem.parameters P).length,
+        (((FriSystem.parameters P).get i).2.1 : ℝ) ≤ Q / 3 ^ i.val) →
+      (∀ i : Fin (FriSystem.parameters P).length,
+        Q / 3 ^ i.val ≤ (((FriSystem.parameters P).get i).2.1 + 1 : ℕ)) →
+      (∀ i : Fin (FriSystem.parameters P).length,
+        η * (3 / 2 : ℝ) ^ i.val ≤ ((FriSystem.parameters P).get i).2.2) →
+      ProbImpEv (FriSystem.randomness m P) {ω | FriSystem.Accept G P strategy y ω}
+        {_ω | vectorClose y V q₀}
+        (ENNReal.ofReal (((3 / 2 : ℝ) * Q + (FriSystem.parameters P).length) * (1 - (d : ℝ) / m) +
+          (FriSystem.parameters P).length * Real.exp (-η * Q / N))) := by
   sorry
 
-/-- The Singleton bound for a full-column-rank generator with positive message
-    length. Injectivity makes `n` the dimension of the image code. -/
-theorem singleton_bound {F : Type*} [Field F] [DecidableEq F] [Fintype F] {m n : ℕ}
-    (G : Matrix (Fin m) (Fin n) F) (hn : 0 < n) (hG : Function.Injective G.mulVec) :
-    codeDistance G ≤ (m - n + 1 : ℕ) := by
+/-- Recursive Reed-Solomon completeness and soundness on repeated-squaring paired domains (§4.2).
+The challenge code consists of all rows `(1, α)` and has error factor `1 / |F|`. -/
+theorem fri_rs_correctness [Fintype F] (a : Vec F k)
+    (P : RSFriSystem F (s := s) a q₀) (hvalid : RSFriSystem.Valid P) :
+    (∀ y ∈ rsSpace a s, ∃ strategy : FriSystem.Strategy (Fintype.card F) P.toFriSystem,
+      ∀ ω, FriSystem.Accept (friFieldGenerator F) P.toFriSystem strategy y ω) ∧
+    (∀ (strategy : FriSystem.Strategy (Fintype.card F) P.toFriSystem) (y : Vec F k),
+      ProbImpEv (FriSystem.randomness (Fintype.card F) P.toFriSystem)
+        {ω | FriSystem.Accept (friFieldGenerator F) P.toFriSystem strategy y ω}
+        {_ω | vectorClose y (rsSpace a s) q₀}
+        ((FriSystem.parameters P.toFriSystem).map (fun b =>
+          ((b.2.1 + 1 : ℕ) : ℝ≥0∞) / Fintype.card F +
+            (1 - ((b.2.1 + 1 : ℕ) : ℝ≥0∞) / b.1) ^ b.2.2)).sum) := by
   sorry
-
-/-- The Kronecker product has distance at least the product of the component bounds. -/
-theorem kronecker_product_distance {F : Type*} [Field F] [DecidableEq F]
-    {m n m' n' d d' : ℕ}
-    (G : Matrix (Fin m) (Fin n) F) (G' : Matrix (Fin m') (Fin n') F)
-    (h_dist : codeDistance G ≥ d) (h_dist' : codeDistance G' ≥ d') :
-    codeDistance (kroneckerMatrix G' G) ≥ d' * d := by
-  sorry
-
-/-- Every nonzero Hadamard message has the same encoding weight. -/
-theorem hadamard_distance_formula {F : Type*} [Field F] [Fintype F] [DecidableEq F]
-    {n : ℕ} (hn : n > 0) (x : Fin n → F) (hx : x ≠ 0) :
-    Fintype.card {r : Fin n → F | (∑ i : Fin n, r i * x i) ≠ 0} =
-      Fintype.card F ^ n - Fintype.card F ^ (n - 1) := by
-  sorry
-
-/-- A random polynomial evaluation has error at most `(n-1)/|F|`. -/
-theorem polynomial_zero_check {F : Type*} [Field F] [DecidableEq F] [Fintype F]
-    {m n : ℕ} (eval_points : Fin m → F)
-    (h_distinct : ∀ i j, i ≠ j → eval_points i ≠ eval_points j)
-    (hle : n ≤ m) (hF : m = Fintype.card F)
-    (h_dist : codeDistance (fun (i : Fin m) (j : Fin n) => eval_points i ^ j.val) ≥
-      (m : WithTop ℕ) - n + 1) (hn : 0 < n)
-    {p : Polynomial F} (hDeg : p.natDegree < n) :
-    ProbabilityTheory.uniformOn (Set.univ : Set (Fin m))
-      ({ω : Fin m | p.eval (eval_points ω) = 0} ∩ {ω : Fin m | p = 0}ᶜ) ≤
-      ((n : ℝ≥0∞) - 1) / Fintype.card F := by
-  sorry
-
-/-- Independent matrix zero checks have error at most `(1-d/m)^t`. -/
-theorem reduced_matrix_zero_check {F : Type*} [Field F] [DecidableEq F]
-    {d m n k t : ℕ} (G : Matrix (Fin m) (Fin n) F)
-    (h_dist : codeDistance G ≥ d) (hd_pos : 0 < d) (hle : d ≤ m) (ht_pos : 0 < t)
-    (X : Matrix (Fin k) (Fin n) F) :
-    ProbabilityTheory.uniformOn (Set.univ : Set (Fin t → Fin m))
-      ({ω : Fin t → Fin m | ∀ i : Fin t, ∀ j : Fin k,
-          ∑ i' : Fin n, G (ω i) i' * X j i' = 0} ∩
-        {ω : Fin t → Fin m | X = 0}ᶜ) ≤
-      (1 - (d : ℝ≥0∞) / m) ^ t := by
-  sorry
-
-end
 
 end SPLAT

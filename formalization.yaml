@@ -1,20 +1,15 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# formalization.yaml v0.4.
 version: "v0.4"
 
 project:
-  name: "SPLAT — Succinct Proofs and Linear Algebra, formalized"
+  name: "SPLAT: Succinct Proofs and Linear Algebra"
   description: >-
-    A Lean 4 / Mathlib formalization of the linear-algebra toolkit for
-    succinct proof systems developed by Evans and Angeris in
-    "Succinct Proofs and Linear Algebra" (IACR eprint 2023/1478):
-    linear codes over finite fields with Reed-Solomon, Hadamard, and
-    Kronecker-product constructions; the probabilistic implication
-    calculus of Section 1.4; the zero, sparsity, matrix, and polynomial
-    proximity checks of Section 3; and the FRI low-degree test analysis of
-    Section 4, including folding completeness, proximity preservation,
-    and fixed-witness checking bounds. Eleven results are compared by
-    the Palomar Comparator.
+    A Lean 4 formalization of Evans and Angeris's generalized subspace checks
+    and recursive FRI soundness proof. Arbitrary linear challenge codes
+    provide the distance bound, and basis-aligned subspaces permit recursive
+    proximity reduction. The development includes adaptive prover strategies
+    and a concrete recursive Reed-Solomon instantiation. Five results are
+    selected for comparison.
   authors:
     - "François Garillot"
     - "Brandon Kase"
@@ -36,16 +31,13 @@ sources:
     location: "https://eprint.iacr.org/2023/1478"
     relationship: "formalizes"
     note: >-
-      The submitted development formalizes the paper's Sections 1.1-1.4
-      (vectors, matrices, subspaces, Vandermonde matrices, linear codes,
-      weights and distances, and the probabilistic implication calculus),
-      Section 3 (sparsity, zero, matrix-zero, and polynomial-zero
-      proximity checks), and the core one-step reduction of Section 4.2
-      (FRI folding preserves proximity; the bad-challenge set for
-      distinct vectors has cardinality at most k/2), together with
-      Reed-Solomon folding completeness and fixed-witness FRI soundness
-      for one challenge or independent repetitions of the same fold.
-      The full multi-round protocol assembly is not formalized end to end.
+      Formalizes the matrix sparsity check in Section 3.2.2, the two-column
+      subspace distance check in Section 3.2.3, and the general-column
+      near-code strengthening in Appendix C.1. Combines these checks with
+      basis alignment from Section 4.1.2 and Appendix D to prove adaptive
+      recursive FRI soundness in Section 4.2. Polynomial even/odd
+      decomposition instantiates recursive completeness on paired,
+      repeatedly squared Reed-Solomon domains.
     license: "unknown"
     author_endorsement: "not-contacted"
 
@@ -53,46 +45,62 @@ related_formalizations: []
 
 status:
   scope: >-
-    Formalized: the paper's linear-algebra preliminaries, the
-    probabilistic implication calculus, the Section 3 proximity checks,
-    the FRI fold, the one-step proximity reduction, the bad-alpha bound,
-    Reed-Solomon folding completeness, and fixed-witness FRI soundness
-    for one challenge or independent repetitions of the same fold,
-    over finite fields with the stated characteristic hypotheses.
-    Not formalized: the complete multi-round FRI protocol with
-    commitment semantics and the end-to-end soundness theorem of the
-    paper's Section 4; the paper's closing conjecture on proximity
-    testing with linear error-correcting codes. The auxiliary theorem
-    `SuccinctProofs.evalCode_injective_of_distinct_false`, a recorded
-    refutation of an initially claimed (false) injectivity statement,
-    is stated over `Type` rather than `Type*`.
+    The selected results cover arbitrary linear challenge codes, the
+    two-column regime 4q < d', and the general-column regime
+    `nonZeroRows(X - Y) + q < d'`. Recursive soundness allows each prover
+    response to depend on all earlier verifier challenges. The verifier
+    checks independent coordinate samples with replacement and terminates
+    with direct subspace membership. The concrete RS instance derives its
+    distance bound from polynomial roots and uses all field challenges
+    (1, alpha). The general far-from-code distance-preserving encoding
+    conjecture and cryptographic commitment instantiations remain outside
+    scope. The existing coding-theory toolkit remains available internally.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
   main_results:
-    - "SPLAT.fri_folding_preserves_proximity"
-    - "SPLAT.bad_alpha_set_bound"
-    - "SPLAT.fri_completeness"
-    - "SPLAT.fri_single_round_soundness"
-    - "SPLAT.fri_multi_round_soundness"
-    - "SPLAT.unique_decoding_radius"
-    - "SPLAT.singleton_bound"
-    - "SPLAT.kronecker_product_distance"
-    - "SPLAT.hadamard_distance_formula"
-    - "SPLAT.polynomial_zero_check"
-    - "SPLAT.reduced_matrix_zero_check"
+    - declaration: "SPLAT.subspace_distance_check_two_col"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.subspace_distance_check_near_code"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.basis_aligned_distance_reduction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.generalized_fri_soundness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "SPLAT.fri_rs_correctness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
 
 automation:
   methods:
     - method: "agent"
-      models: ["Aristotle (Harmonic)"]
-      framework: "Aristotle (https://aristotle.harmonic.fun)"
+      models: ["Aristotle (Harmonic)", "Codex"]
+      framework: "Aristotle and Codex"
       tool_setup: >-
-        Most original proof search was performed by the Aristotle agent
-        of Harmonic, as recorded in the file headers. The development
-        was subsequently ported to Lean v4.36.0 / Mathlib v4.36.0 and
-        converted to the Lean module system with further agent
-        assistance; the port was reviewed and completed manually.
+        Aristotle produced the original library proofs recorded in their
+        source headers. Codex added the generalized subspace checks and
+        adaptive recursive protocol proofs, then curated the five selected
+        statements. All proofs compile against Lean and Mathlib v4.36.0.
+        Kernel checks enforce the permitted axiom list.
       cost:
         wall_time: "not tracked"
         spend_usd: "not tracked"
@@ -100,132 +108,96 @@ automation:
       prompting_notes: "n/a"
   spend_usd: "not tracked"
   notes: >-
-    Human authors directed the formalization scope and reviewed the
-    agent-produced proofs; no proof was accepted without compiling
-    against Mathlib at the pinned revision.
+    The authors directed the formalization scope. Compilation and Comparator
+    validation check proof terms. The review status below describes the
+    human review boundary.
 
 fidelity:
   divergences: >-
-    Folded-code membership is stated as an existential witness rather
-    than a submodule literal. Codes are stated as generator matrices,
-    and probabilistic implication is expanded to its measure inequality.
-    These changes unfold the internal definitions. FRI soundness concerns
-    a fixed witness and independent repetitions of the same fold check.
-    It does not establish soundness of the recursive FRI protocol.
-    Distinctness, nonzero evaluation points, even domain length, and
-    2 ≠ 0 are explicit hypotheses where required.
+    Samples are independent tuples drawn with replacement. Prover strategies
+    may depend on all earlier code-row and coordinate challenges, while the
+    current response is fixed before the current challenges. Basis alignment
+    is the sufficient soundness hypothesis. Completeness uses the proved
+    Reed-Solomon decomposition. Near-code proximity uses the strict
+    inequality `nonZeroRows(X - Y) + q < d'`, including the zero subspace.
+    The geometric bound follows the paper's prose with zero-based rounds
+    i = 0,...,k-1. Current-vector lengths are N/2^i, folded tolerances round
+    down from Q/3^i, and sample counts are at least eta(3/2)^i. With exact
+    thresholds, the target is initial 3Q-closeness. This gives the paper's
+    constants `((3/2)Q + k)(1 - d/m) + k exp(-eta Q/N)` without doubling
+    samples. The paper's displayed sum after the complete-reduction prose
+    slips to i = 1,...,k while retaining denominators n/2^i. Using an initial
+    tolerance Q and one-based thresholds Q/3^i would instead require
+    current-vector denominators N/2^(i-1) and yield exp(-eta Q/(2N)).
+    The formalization corrects the sum range to match the prose and final
+    constants. The RS instance orders paired points in two blocks (a, -a).
+    A proved identity relates the honest columns to the existing adjacent-pair
+    friFold operation when the paired points are nonzero and 2 is nonzero.
+    Challenge.lean contains only Mathlib imports and five deliberate theorem
+    holes. Solution.lean discharges them without additional axioms.
 
 review:
   status: "self-assessed"
-  reviewers:
-    - "François Garillot"
+  reviewers: [huitseeker]
   notes: >-
-    The submission statements restate existing proved results. Local
-    Comparator checks accept all eleven solutions with only the three
-    standard Lean axioms. Solution.lean contains no `sorry` or
-    `native_decide`. The repeated FRI check uses a fixed witness.
+    The expanded statements compile and the local Palomar Comparator accepts
+    all five solutions in Lean's kernel and NanoDa. Only the three standard
+    Lean axioms are permitted. The local run disables sandboxing on macOS.
+    The source includes a concrete two-round RS instance over ZMod 17 with
+    total error below one. The new mathematical expansion awaits independent
+    human review.
 
 alignment:
   namespace: "SPLAT"
   statements:
-    - source: "Section 4.2, one-step reduction (proximity part)"
-      lean: "SPLAT.fri_folding_preserves_proximity"
+    - source: "Section 3.2.3, two-column subspace distance check"
+      lean: "SPLAT.subspace_distance_check_two_col"
       module: "Challenge"
       status: "proved"
       note: >-
-        Challenge.lean restates the theorem with self-contained
-        definitions; Solution.lean proves it from
-        SuccinctProofs.fri_folding_preserves_proximity in
-        Succinct/Fri/FRIConstruction.lean, which corresponds to the
-        paper's argument that the fold of a q-close vector is q-close
-        to the folded code.
-    - source: "Section 4.2, bad-challenge bound (folding is injective for most alpha)"
-      lean: "SPLAT.bad_alpha_set_bound"
+        For arbitrary challenge codes with distance at least d, the check
+        has error at most `(q + 1)(1 - d/m)` when 4q < d'. Two independent
+        passing rows give a common error support, reducing the proof to
+        the near-code check.
+    - source: "Appendix C.1, Wootters's near-code strengthening"
+      lean: "SPLAT.subspace_distance_check_near_code"
       module: "Challenge"
       status: "proved"
       note: >-
-        Challenge.lean restates the theorem with self-contained
-        definitions; Solution.lean proves it from
-        SuccinctProofs.bad_alpha_set_finite_of_ne in
-        Succinct/Fri/FRIConstruction.lean, which bounds by k/2 the
-        number of challenges alpha for which two distinct vectors have
-        equal FRI folds.
-    - source: "Section 4.2, one-step reduction (completeness part)"
-      lean: "SPLAT.fri_completeness"
+        The same error bound holds for any column count under the strict
+        condition `nonZeroRows(X - Y) + q < d'`, with columns of Y in the
+        subspace. The proof identifies every passing projection's nearby
+        subspace vector with the corresponding projection of Y.
+    - source: "Section 4.1.2 and Appendix D, basis-aligned distance reduction"
+      lean: "SPLAT.basis_aligned_distance_reduction"
       module: "Challenge"
       status: "proved"
       note: >-
-        Follows from SuccinctProofs.fri_completeness. Folding evaluations
-        of n coefficients gives evaluations of (n+1)/2 coefficients at
-        squared evaluation points under the stated coset hypotheses.
-    - source: "Section 4.2, fixed-witness fold checking"
-      lean: "SPLAT.fri_single_round_soundness"
+        Combines the two-column subspace check with independent coordinate
+        samples and basis alignment. The parent tolerance is q' + q'' and
+        the two error terms add. The halving blocks are proved to be
+        (q, 2q)-aligned in Succinct.Fri.BasisAlignment.
+    - source: "Section 4.2, complete recursive reduction and geometric error bound"
+      lean: "SPLAT.generalized_fri_soundness"
       module: "Challenge"
       status: "proved"
       note: >-
-        Follows from SuccinctProofs.fri_single_round_soundness. One
-        random challenge has error at most (k/2)/|F| against a fixed
-        witness in the subspace.
-    - source: "Independent repetition of the Section 4.2 fixed-witness fold check"
-      lean: "SPLAT.fri_multi_round_soundness"
+        A conjunction gives the round-error sum and the closed-form bound
+        `((3/2)Q + k)(1 - d/m) + k exp(-eta Q/N)`. Round indices start at zero,
+        with current lengths N/2^i and folded tolerances rounded down from
+        Q/3^i. Strategies adapt to the entire earlier transcript.
+    - source: "Section 4.2, concrete recursive Reed-Solomon protocol"
+      lean: "SPLAT.fri_rs_correctness"
       module: "Challenge"
       status: "proved"
       note: >-
-        Follows from SuccinctProofs.fri_multi_round_soundness. Independent
-        challenges repeat the same fold check against the same witness,
-        with error at most (k/2)^l / |F|^l. This does not assemble the
-        complete recursive FRI protocol.
-    - source: "Section 3.2.3, unique decoding radius"
-      lean: "SPLAT.unique_decoding_radius"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from SuccinctProofs.unique_decoding_radius. Below half
-        the finite subspace distance, there is a unique nearby matrix
-        whose columns belong to the subspace.
-    - source: "Section 1.3, Singleton bound"
-      lean: "SPLAT.singleton_bound"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from SuccinctProofs.singleton_bound. For a generator
-        matrix with full column rank, n > 0 message coordinates, and m
-        rows, its distance is at most m - n + 1. Injectivity makes n
-        the image code's dimension and identifies the message-based
-        distance with its minimum nonzero-codeword weight.
-    - source: "Section 3.1, Kronecker product distance"
-      lean: "SPLAT.kronecker_product_distance"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from SuccinctProofs.kronecker_product_distance. The
-        distance of the Kronecker matrix is at least the product of
-        the component distance bounds.
-    - source: "Section 1.3.3, Hadamard distance"
-      lean: "SPLAT.hadamard_distance_formula"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from hadamard_distance_formula_gated. Every nonzero
-        message of length n > 0 has encoding weight |F|^n - |F|^(n-1).
-    - source: "Section 3.1.4, polynomial zero check"
-      lean: "SPLAT.polynomial_zero_check"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from SuccinctProofs.polynomial_zero_check. A random
-        evaluation of a polynomial of degree below n has false-zero
-        probability at most (n-1)/|F| under the stated code hypotheses.
-    - source: "Section 3.1.3, reduced matrix zero check"
-      lean: "SPLAT.reduced_matrix_zero_check"
-      module: "Challenge"
-      status: "proved"
-      note: >-
-        Follows from SuccinctProofs.reduced_matrix_zero_check. With
-        code distance at least d, t independent matrix checks have
-        false-zero probability at most (1-d/m)^t.
+        Proves completeness for every transcript and soundness for every
+        adaptive strategy on the same repeated-squaring chain. The code
+        with rows (1, alpha) has distance at least `|F| - 1`, giving the exact
+        error factor 1/|F|. Squared-domain distinctness and per-round
+        distance inequalities are explicit validity hypotheses. The honest-fold
+        identity connects this model to the existing friFold operation.
 
 acknowledgements: >-
-  Mathlib and its contributors; the Batteries, Aesop, and proof-widget
-  ecosystems; Harmonic's Aristotle agent, which produced the original
-  proofs under the direction of the authors.
+  Mathlib and its contributors, together with Harmonic's Aristotle agent
+  for the original proofs recorded in the source headers.

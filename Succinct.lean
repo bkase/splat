@@ -27,6 +27,15 @@ public import Succinct.Fri.SubspaceDistanceProved
 public import Succinct.Fri.Aristotle.BadAlphaSetFiniteGated
 public import Succinct.Fri.FRICompletenessDecomposition
 public import Succinct.Fri.FRIConstruction
+public import Succinct.Checks.MatrixSparsity
+public import Succinct.Checks.Sampling
+public import Succinct.Fri.SubspaceCheck
+public import Succinct.Fri.BasisAlignment
+public import Succinct.Fri.DistanceReduction
+public import Succinct.Fri.Recursive
+public import Succinct.Fri.ErrorBound
+public import Succinct.Fri.ReedSolomonProtocol
+public import Succinct.Fri.Examples
 
 public section
 
