@@ -77,32 +77,18 @@ PROVED by Aristotle (project: b87e6e08-15f3-4bbd-8abc-dc41a7e8a5d7).
 Co-authored-by: Aristotle (Harmonic) <aristotle-harmonic@harmonic.fun> -/
 lemma nonZeroRows_sub_le_add (A B : Mat F k n) :
     nonZeroRows (A - B) ≤ nonZeroRows A + nonZeroRows B := by
-  unfold nonZeroRows
-  simp only [Fintype.card_subtype]
-  -- If both A.row i = 0 and B.row i = 0, then (A-B).row i = 0
-  have h_subset : Finset.filter (fun i => (A - B).row i ≠ 0) Finset.univ ⊆
-      Finset.filter (fun i => A.row i ≠ 0) Finset.univ ∪
-      Finset.filter (fun i => B.row i ≠ 0) Finset.univ := by
-    intro i hi
-    rw [Finset.mem_filter] at hi
-    rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-    by_contra h
-    push Not at h
-    apply hi.2
-    funext j
-    have hA : A.row i = 0 := h.1 (Finset.mem_univ i)
-    have hB : B.row i = 0 := h.2 (Finset.mem_univ i)
-    calc (A - B).row i j = A.row i j - B.row i j := rfl
-      _ = A i j - B i j := rfl
-      _ = 0 - 0 := by rw [show A i j = 0 from congr_fun hA j, show B i j = 0 from congr_fun hB j]
-      _ = 0 := sub_zero 0
-  calc (Finset.filter (fun i => (A - B).row i ≠ 0) Finset.univ).card
-      ≤ (Finset.filter (fun i => A.row i ≠ 0) Finset.univ ∪
-         Finset.filter (fun i => B.row i ≠ 0) Finset.univ).card :=
-            Finset.card_le_card h_subset
-    _ ≤ (Finset.filter (fun i => A.row i ≠ 0) Finset.univ).card +
-        (Finset.filter (fun i => B.row i ≠ 0) Finset.univ).card :=
-            Finset.card_union_le _ _
+  classical
+  simp only [nonZeroRows, Fintype.card_subtype]
+  refine (Finset.card_le_card ?_).trans (Finset.card_union_le _ _)
+  intro i hi
+  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
+    Set.mem_ofPred_eq, true_and] at hi ⊢
+  by_contra h
+  push Not at h
+  apply hi
+  ext j
+  change A i j - B i j = 0
+  rw [show A i j = 0 from congrFun h.1 j, show B i j = 0 from congrFun h.2 j, sub_self]
 
 end NonZeroRowsBounds
 

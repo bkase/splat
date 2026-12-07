@@ -113,15 +113,8 @@ lemma poly_eq_zero_of_n_roots {p : Polynomial F} {α : Fin n → F}
     (hRoots : ∀ i, p.eval (α i) = 0)
     (hDeg : p.natDegree < n) :
     p = 0 := by
-  -- This is poly_eq_zero_of_distinct_roots from Lagrange.lean
-  -- Already proved by Aristotle
-  by_contra h_nonzero;
-  -- Since p is a non-zero polynomial of degree less than n, it can have at most n-1 roots.
-  have h_roots : (p.roots.toFinset).card ≤ n - 1 := by
-    exact le_trans ( Multiset.toFinset_card_le _ ) ( Nat.le_sub_one_of_lt ( lt_of_le_of_lt ( Polynomial.card_roots' _ ) hDeg ) );
-  have h_roots_card : (Finset.image α Finset.univ).card ≤ n - 1 := by
-    exact le_trans ( Finset.card_le_card ( show Finset.image α Finset.univ ⊆ p.roots.toFinset from fun x hx => by aesop ) ) h_roots;
-  rcases n with ( _ | _ | n ) <;> simp_all +decide [ Finset.card_image_of_injective _ fun i j hij => not_imp_not.mp ( hDistinct i j ) hij ]
+  exact Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero p
+    (fun i j h => by by_contra hn; exact hDistinct i j hn h) hRoots (by simpa using hDeg)
 
 /-- For RS codes, the encoding is the same as polynomial evaluation.
     This is a notation convenience. -/

@@ -1,4 +1,5 @@
 module
+import Succinct.Codes.Lagrange
 
 public import Succinct.Fri.FieldCode
 public import Succinct.Fri.FRICompletenessDecomposition
@@ -105,48 +106,31 @@ theorem rs_halving_splits (a : Vec F k) (v : Vec F (k + k))
   · have h := reconstruct_halving a (show Mat F k 2 from fun i j => ![x i, y i] j)
     exact h.trans (rs_halving_decomposition a c).symm
 
-/-- The Reed-Solomon subspace has distance at least `k - s + 1` at distinct points. -/
+/-- The Reed-Solomon subspace has distance at least `k - s + 1` at distinct points.
+Mathlib's polynomial uniqueness theorem bounds the number of zero evaluations. -/
 theorem rsSpace_distance (a : Vec F k) (ha : Function.Injective a)
     (hs : 0 < s) (hle : s ≤ k) :
     ((k - s + 1 : ℕ) : WithTop ℕ) ≤ subspaceDistance (rsSpace a s) := by
+  classical
   apply le_sInf
   rintro w ⟨v, ⟨c, rfl⟩, hv, rfl⟩
-  let p : Polynomial F := ∑ j : Fin s, Polynomial.monomial j.val (c j)
-  have heval (x : F) : p.eval x = ∑ j, c j * x ^ j.val := by
-    simp [p, Polynomial.eval_finsetSum]
-  have hp : p ≠ 0 := by
-    intro hz
+  let Z := {i : Fin k // reedSolomonEval a c i = 0}
+  have hc : weightVec (reedSolomonEval a c) = k - Fintype.card Z := by
+    simpa only [weightVec, Z, Fintype.card_fin, Fintype.card_subtype,
+      Set.mem_ofPred_eq] using
+      Fintype.card_subtype_compl (fun i : Fin k => reedSolomonEval a c i = 0)
+  have hz : Fintype.card Z < s := by
+    by_contra h
+    have hp := Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero (polyOfVec c)
+      (f := fun i : Z => a i.val)
+      (ha.comp Subtype.val_injective) (fun i : Z => by
+        simpa [polyOfVec_eval, evalPolyOfVec, reedSolomonEval, Function.comp_apply] using i.property)
+      ((polyOfVec_natDegree_lt c hs).trans_le (by omega : s ≤ Fintype.card Z))
     apply hv
     ext i
-    have h := heval (a i)
-    simpa [hz, reedSolomonEval] using h.symm
-  have hdeg : p.natDegree ≤ s - 1 := by
-    apply Polynomial.natDegree_sum_le_of_forall_le
-    intro j _
-    exact (Polynomial.natDegree_monomial_le _).trans (by omega)
-  let zeros := Finset.univ.filter fun i => reedSolomonEval a c i = 0
-  have hroots : zeros.image a ⊆ p.roots.toFinset := by
-    intro x hx
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-    apply Multiset.mem_toFinset.mpr
-    apply (Polynomial.mem_roots hp).mpr
-    change p.eval (a i) = 0
-    rw [heval]
-    exact (Finset.mem_filter.mp hi).2
-  have hz : zeros.card ≤ s - 1 := by
-    calc
-      _ = (zeros.image a).card := (Finset.card_image_of_injective _ ha).symm
-      _ ≤ p.roots.toFinset.card := Finset.card_le_card hroots
-      _ ≤ p.natDegree := (Multiset.toFinset_card_le _).trans (Polynomial.card_roots' _)
-      _ ≤ s - 1 := hdeg
-  have hc := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin k))) (fun i => reedSolomonEval a c i = 0)
-  have hw : k - s + 1 ≤ weightVec (reedSolomonEval a c) := by
-    change (Finset.univ.filter fun i => reedSolomonEval a c i = 0).card ≤ s - 1 at hz
-    simp only [Finset.card_univ, Fintype.card_fin] at hc
-    simp [weightVec, Fintype.card_subtype] at hc hz ⊢
-    omega
-  exact_mod_cast hw
+    simpa [polyOfVec_eval, evalPolyOfVec, reedSolomonEval] using
+      congrArg (fun p : Polynomial F => p.eval (a i)) hp
+  exact_mod_cast (show k - s + 1 ≤ weightVec (reedSolomonEval a c) by rw [hc]; omega)
 
 /-- The recursive prover's even/odd columns give the existing `friFold` operation.
 The domain is written with adjacent pairs here, rather than the block order used by `rsSpace`. -/

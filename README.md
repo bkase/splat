@@ -40,6 +40,9 @@ The Reed-Solomon instance pairs evaluation points as `(a, -a)` and passes to `aÂ
 
 | Module | Contents |
 | --- | --- |
+| `Succinct.LinearAlgebra` | Matrix ranges and kernels, with basis matrices for subspaces |
+| `Succinct.Codes.Hamming` | Hamming weights and their bounds using Mathlib's Hamming distance |
+| `Succinct.Codes.Lagrange` | Coefficient-vector polynomials and Lagrange interpolation |
 | `Succinct.Checks.MatrixSparsity` | Matrix sparsity check and finite counting bounds |
 | `Succinct.Fri.SubspaceCheck` | Two-column and near-code subspace checks |
 | `Succinct.Checks.Sampling` | Independent multi-sample sparsity check |
@@ -52,6 +55,8 @@ The Reed-Solomon instance pairs evaluation points as `(a, -a)` and passes to `aÂ
 | `Succinct.Fri.Examples` | Two-round instance over `ZMod 17` with total error below one |
 
 `Succinct.lean` re-exports the library. The existing `Codes/` modules contain the coding-theory preliminaries, including interpolation.
+
+Mathlib supplies the Hamming-distance triangle inequality and polynomial evaluation bounds. The matrix proofs also use its basis and kernel results. SPLAT keeps its coefficient-vector encoders and message-based code distance. An encoder with a nonzero kernel has distance zero. The zero subspace has distance infinity.
 
 ## Build and verification
 
