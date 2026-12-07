@@ -40,20 +40,7 @@ lemma sum_single_kronecker {F : Type*} [Field F] {n : ℕ}
     (x : Vec F n) (j0 : Fin n) :
     (∑ j : Fin n, (if j = j0 then (1 : F) else 0) * x j) = x j0 := by
   classical
-  -- rewrite to an `ite (j=j0) (x j) 0` sum then collapse
-  have h :
-      (∑ j : Fin n, (if j = j0 then (1 : F) else 0) * x j)
-        = ∑ j : Fin n, (if j = j0 then x j else 0) := by
-    refine Finset.sum_congr rfl ?_
-    intro j _
-    by_cases h' : j = j0
-    · subst h'; simp
-    · simp [h', mul_comm]
-  have h' :
-      (∑ j : Fin n, (if j = j0 then x j else 0)) = x j0 := by
-    -- mathlib lemma collapses the Finset.ite sum
-    simp
-  exact h.trans h'
+  simp
 
 /-- Encoding with the k-repeated code simply repeats each coordinate every `n` steps. -/
 lemma repeatCode_encode {F : Type*} [Field F] (k n : ℕ) (hn : 0 < n) (x : Vec F n) :

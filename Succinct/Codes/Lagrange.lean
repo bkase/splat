@@ -58,97 +58,22 @@ lemma polyOfVec_injective : Function.Injective (polyOfVec (F := F) (n := n)) := 
   replace hxy := congr_arg (fun p => p.coeff j) hxy
   simp_all [Polynomial.coeff_monomial, Finset.sum_ite, Fin.val_inj, Finsupp.single_apply]
 
-/-! ### Polynomial-Vector Equivalence
+/-! ### Polynomial-vector equivalence
 
-The following definitions provide the missing inverse for polyOfVec.
-These are marked as sorry for Aristotle to prove.
-
-The key insight: polyOfVec gives a bijection between:
-- Vec F n (vectors of length n)
-- {p : Polynomial F | p.natDegree < n} (polynomials of degree < n)
-
-This is used in PolynomialZero.lean to convert between polynomials and vectors.
+For positive `n`, `polyOfVec` is a bijection between `Vec F n` and polynomials
+with natural degree less than `n`. The positivity hypothesis accounts for
+the zero polynomial, whose natural degree is zero. `PolynomialZero.lean`
+uses the equivalence to convert between polynomials and coefficient vectors.
 -/
 
-/-- The natDegree of the polynomial constructed from a vector is strictly less than n.
-
-    This is needed to show that polyOfVec maps into the subtype {p | natDegree < n}.
-
-    PROVED by Aristotle (Batch 19, ab6d2203-eb53-4dff-bf8b-685fc744c623).
-    The complete proof uses natDegree_le_natDegree_of_sum and related lemmas.
-
-    Note: Some lemma names may differ in this Mathlib version.
-    The core insight is that polyOfVec x = Σ j : Fin n, monomial j (x j),
-    and since each j < n, the resulting polynomial has natDegree < n.
+/-- A positive vector length bounds the natural degree of `polyOfVec x`.
+    Mathlib converts the degree bound after treating the zero polynomial separately.
 
     Co-authored-by: Aristotle (Harmonic) <aristotle-harmonic@harmonic.fun> -/
 lemma polyOfVec_natDegree_lt (x : Vec F n) (hn : 0 < n) : (polyOfVec x).natDegree < n := by
-  classical
-  -- Key insight: For polyOfVec x = Σ j : Fin n, monomial j (x j),
-  -- all coefficients at index ≥ n are zero (we only sum over j < n).
-  -- Therefore natDegree < n.
-
-  -- First, show that all coefficients at index ≥ n are zero
-  have h_coeff_zero : ∀ i ≥ n, (polyOfVec x).coeff i = 0 := by
-    intro i hi
-    unfold polyOfVec
-    -- For each monomial j (x j), its coefficient at i is:
-    -- - x j if i = j (as natural numbers)
-    -- - 0 otherwise
-    -- Since i ≥ n and j < n (j : Fin n), we have i ≠ j
-    -- So each term contributes 0 to the sum
-    have h_zero_each : ∀ j : Fin n, (monomial j (x j)).coeff i = 0 := by
-      intro j
-      have hj : j.val < n := Fin.is_lt j
-      -- Since i ≥ n and j.val < n, we must have i ≠ j.val
-      have hne : i ≠ j.val := by
-        intro heq
-        have : i < n := by
-          have : j.val = i := by exact heq.symm
-          exact this ▸ hj
-        linarith
-      -- Now show coeff is 0 using the fact i ≠ j.val
-      rw [Polynomial.coeff_monomial]
-      -- The result is `if i = j.val then x j else 0`
-      -- Since hne : i ≠ j.val, this must be 0
-      by_cases h_eq : i = j.val
-      · -- Contradicts hne
-        exact False.elim (hne h_eq)
-      · -- If i ≠ j.val, then the ite returns 0
-        aesop
-    -- Now sum over all j
-    have hsum : (∑ j : Fin n, (monomial (↑j) (x j)) : Polynomial F).coeff i
-        = ∑ j : Fin n, (monomial (↑j) (x j)).coeff i :=
-      map_sum (Polynomial.lcoeff F i) _ _
-    rw [hsum]
-    exact Finset.sum_eq_zero fun c _ => h_zero_each c
-
-  -- Now use the fact that if all coefficients at index ≥ n are zero, then natDegree < n
   by_cases hp : polyOfVec x = 0
-  · -- If polyOfVec x = 0, then natDegree = 0
-    rw [hp, Polynomial.natDegree_zero]
-    -- We have hn : 0 < n as a hypothesis, so this case is straightforward
-    exact hn
-  · -- If polyOfVec x ≠ 0, use the coefficient zero property
-    -- Since all coefficients at index ≥ n are zero, natDegree < n
-    -- By definition of natDegree, it's the largest index with nonzero coefficient
-    -- Since all coefficients at index ≥ n are zero, natDegree < n
-    by_contra h_contra
-    push Not at h_contra
-    -- If natDegree ≥ n, then the coefficient at natDegree is zero (by h_coeff_zero)
-    -- But for a nonzero polynomial, the coefficient at natDegree is nonzero
-    -- Contradiction!
-    have h_coeff_at_natDegree : (polyOfVec x).coeff (polyOfVec x).natDegree = 0 := by
-      apply h_coeff_zero (polyOfVec x).natDegree
-      omega
-    -- The coefficient at natDegree is nonzero for a nonzero polynomial
-    -- This follows from the definition of natDegree
-    have h_coeff_nonzero : (polyOfVec x).coeff (polyOfVec x).natDegree ≠ 0 := by
-      -- leadingCoeff = coeff at natDegree
-      rw [←Polynomial.leadingCoeff]
-      -- And leadingCoeff of a nonzero polynomial is nonzero
-      exact Polynomial.leadingCoeff_ne_zero.2 hp
-    contradiction
+  · simpa [hp] using hn
+  · exact (Polynomial.natDegree_lt_iff_degree_lt hp).mpr (polyOfVec_degree_lt x)
 
 /-- Extract coefficients from a polynomial with natDegree < n.
 
@@ -164,11 +89,8 @@ def polyOfVecCoeffs (p : Polynomial F) (hDeg : p.natDegree < n) : Vec F n := fun
     PROVED by Aristotle (Batch 16, a334c13e-6eb0-44f3-b240-a7120dc195d4). -/
 lemma polyOfVec_coeff_right_inverse (p : Polynomial F) (hDeg : p.natDegree < n) :
     polyOfVec (polyOfVecCoeffs p hDeg) = p := by
-  -- By definition of polynomial coefficients, we can write p as the sum of its monomials.
-  have h_poly_eq_sum : p = Finset.sum (Finset.range n) (fun j => Polynomial.monomial j (p.coeff j)) := by
-    exact SuccinctProofs.as_sum_range_of_natDegree_lt hDeg
   simpa only [polyOfVec, polyOfVecCoeffs, Finset.sum_range, Fin.cast_val_eq_self]
-    using h_poly_eq_sum.symm
+    using (Polynomial.as_sum_range' p n hDeg).symm
 
 /-- For any vector, extracting coefficients and reconstructing gives the same vector.
 
@@ -236,18 +158,8 @@ lemma poly_eq_zero_of_distinct_roots {p : Polynomial F} {m : ℕ} {α : Fin m �
     (hRoots : ∀ i, p.eval (α i) = 0)
     (hDeg : p.degree < m) :
     p = 0 := by
-  have h_poly_zero : ∀ {p : Polynomial F}, p.degree < m → (∀ i : Fin m, Polynomial.eval (α i) p = 0) → p = 0 := by
-    intro p hp hRoots
-    contrapose! hp
-    rw [Polynomial.degree_eq_natDegree hp]
-    have h_div : ∃ q : Polynomial F, p = q * ∏ i : Fin m, (Polynomial.X - Polynomial.C (α i)) := by
-      refine' exists_eq_mul_left_of_dvd (Finset.prod_dvd_of_coprime _ _)
-      · exact fun i _ j _ hij => Polynomial.pairwise_coprime_X_sub_C hDistinct hij
-      · exact fun i _ => Polynomial.dvd_iff_isRoot.mpr (hRoots i)
-    obtain ⟨ q, rfl⟩ := h_div
-    rw [Polynomial.natDegree_mul'] <;> simp_all [Polynomial.natDegree_prod']
-    exact_mod_cast Nat.le_add_left _ _
-  exact h_poly_zero hDeg hRoots
+  exact Polynomial.eq_zero_of_degree_lt_of_eval_index_eq_zero Finset.univ hDistinct.injOn
+    (by simpa using hDeg) (fun i _ => hRoots i)
 
 end PolyVec
 
@@ -323,73 +235,29 @@ lemma lagrangeBasis_eval_eq_zero (α : EvalPoints m F) (hDistinct : ∀ i j, i �
 def lagrangeInterp (α : EvalPoints m F) (y : Vec F m) : Vec F n :=
   fun k : Fin n => ∑ j : Fin m, y j * (lagrangeBasisCoeffs α j) k
 
-/-- Helper lemma: extend a finite sum over polynomial coefficients.
-    When polynomial has degree < m and n ≥ m, summing over Fin n
-    captures the full polynomial evaluation.
-    Used in the Lagrange interpolation proof. -/
+/-- Mathlib's evaluation formula over `Fin n'`, when the sum includes every coefficient. -/
 private lemma sum_coeff_pow_eq_eval {m' n' : ℕ} (p : Polynomial F) (β : F)
     (hdeg : p.natDegree < m') (hn : n' ≥ m') :
     ∑ k : Fin n', p.coeff ↑k * β ^ (k : ℕ) = p.eval β := by
-  rw [Polynomial.eval_eq_sum_range]
-  have h_coeff_zero : ∀ k : ℕ, k ≥ p.natDegree + 1 → p.coeff k = 0 := by
-    exact fun k hk => Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-  have h_bound : p.natDegree + 1 ≤ n' := by omega
-  symm
-  calc ∑ k ∈ Finset.range (p.natDegree + 1), p.coeff k * β ^ k
-      = ∑ k ∈ Finset.range (p.natDegree + 1), p.coeff k * β ^ k + 0 := by ring
-    _ = ∑ k ∈ Finset.range (p.natDegree + 1), p.coeff k * β ^ k +
-        ∑ k ∈ (Finset.range n') \ (Finset.range (p.natDegree + 1)), p.coeff k * β ^ k := by
-          congr 1
-          symm
-          apply Finset.sum_eq_zero
-          intro k hk
-          rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range] at hk
-          simp [h_coeff_zero k (by omega)]
-    _ = ∑ k ∈ Finset.range n', p.coeff k * β ^ k := by
-          rw [← Finset.sum_union]
-          · congr 1
-            ext k
-            simp only [Finset.mem_range, Finset.mem_union, Finset.mem_sdiff]
-            constructor
-            · intro hk
-              rcases hk with hk | ⟨hk1, hk2⟩
-              · omega
-              · exact hk1
-            · intro hk
-              by_cases h : k < p.natDegree + 1
-              · left; exact h
-              · right; exact ⟨hk, by simp [h]⟩
-          · exact Finset.disjoint_sdiff
-    _ = ∑ k : Fin n', p.coeff ↑k * β ^ (k : ℕ) := Finset.sum_range _
+  simpa only [Finset.sum_range] using
+    (Polynomial.eval_eq_sum_range' (hdeg.trans_le hn) β).symm
 
 /-- Helper: When n ≥ m, evalPolyOfVec of lagrangeInterp equals sum of basis evaluations. -/
 private lemma evalPolyOfVec_lagrangeInterp (α : EvalPoints m F) (y : Vec F m) (β : F)
     (hn : n ≥ m) (h_inj : Set.InjOn α (Finset.univ : Finset (Fin m))) :
     evalPolyOfVec (lagrangeInterp (n := n) α y) β =
     ∑ j : Fin m, y j * (Lagrange.basis Finset.univ α j).eval β := by
-  simp only [evalPolyOfVec, lagrangeInterp, lagrangeBasisCoeffs]
-  calc ∑ k : Fin n, (∑ j : Fin m, y j * (Lagrange.basis Finset.univ α j).coeff ↑k) * β ^ (k : ℕ)
-      = ∑ k : Fin n, ∑ j : Fin m, y j * (Lagrange.basis Finset.univ α j).coeff ↑k * β ^ (k : ℕ) := by
-        congr 1; ext k; rw [Finset.sum_mul]
-    _ = ∑ j : Fin m, ∑ k : Fin n, y j * (Lagrange.basis Finset.univ α j).coeff ↑k * β ^ (k : ℕ) := by
-        rw [Finset.sum_comm]
-    _ = ∑ j : Fin m, y j * ∑ k : Fin n, (Lagrange.basis Finset.univ α j).coeff ↑k * β ^ (k : ℕ) := by
-        congr 1; ext j; rw [Finset.mul_sum]; congr 1; ext k; ring
-    _ = ∑ j : Fin m, y j * (Lagrange.basis Finset.univ α j).eval β := by
-        congr 1; ext j; congr 1
-        apply sum_coeff_pow_eq_eval
-        · -- natDegree of basis is at most card s - 1 < card s = m
-          have h_deg := Lagrange.degree_basis h_inj (Finset.mem_univ j)
-          -- degree = card s - 1 implies natDegree ≤ card s - 1
-          have h_natdeg : (Lagrange.basis Finset.univ α j).natDegree ≤ Fintype.card (Fin m) - 1 := by
-            by_cases hp : (Lagrange.basis Finset.univ α j) = 0
-            · simp [hp]
-            · rw [Polynomial.natDegree_eq_of_degree_eq_some h_deg]
-              simp only [Finset.card_univ, Fintype.card_fin]
-              exact Nat.le_refl _
-          simp only [Fintype.card_fin] at h_natdeg
-          exact Nat.lt_of_le_of_lt h_natdeg (Nat.sub_lt (Nat.pos_of_ne_zero (Fin.pos j).ne') Nat.one_pos)
-        · exact hn
+  simp only [evalPolyOfVec, lagrangeInterp, lagrangeBasisCoeffs, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  simp_rw [mul_assoc]
+  rw [← Finset.mul_sum]
+  congr 1
+  apply sum_coeff_pow_eq_eval (m' := m) _ _ _ hn
+  rw [Lagrange.natDegree_basis h_inj (Finset.mem_univ j)]
+  simp only [Finset.card_univ, Fintype.card_fin]
+  exact Nat.sub_lt (Fin.pos j) Nat.one_pos
 
 /-- **Lagrange interpolation correctness**: encoding the interpolated coefficients
     recovers the original evaluation vector.

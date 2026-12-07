@@ -48,14 +48,8 @@ lemma code_has_message_basis (C : LinearCode F) :
     ∃ (b : Fin C.n → Vec F C.n),
       LinearIndependent F b ∧
       Submodule.span F (Set.range b) = ⊤ := by
-  -- The message space F^n has a standard basis
-  -- Use Module.finBasis for the vector space F^n
-  use fun i => fun j => if j = i then 1 else 0;
-  refine' ⟨ Fintype.linearIndependent_iff.2 _, _ ⟩;
-  · intro g hg i; replace hg := congr_fun hg i; aesop;
-  · refine' eq_top_iff.2 fun x hx => _;
-    rw [ Submodule.mem_span_range_iff_exists_fun ];
-    exact ⟨ fun i => x i, by ext i; simp +decide ⟩
+  exact ⟨Pi.basisFun F (Fin C.n), (Pi.basisFun F (Fin C.n)).linearIndependent,
+    (Pi.basisFun F (Fin C.n)).span_eq⟩
 
 /-- If a vector x is a linear combination of k basis vectors with coefficients c_j,
     and x is nonzero, then at least one coefficient c_j is nonzero.

@@ -356,41 +356,12 @@ variable {F : Type*} [Field F] [DecidableEq F]
 
 variable {k : ℕ}
 
-/-- **LEMMA**: Weight Positive if Nonzero (Proved Locally, Batch 119)
-
-If v ≠ 0, then ∥v∥₀ > 0.
-
-This is a fundamental property: a vector has positive weight if and only if
-it is nonzero. This lemma is used in the query phase analysis.
-
-Proved locally following aristotle-proof-workflow. -/
+/-- A nonzero vector has positive Hamming weight, as used in the query phase. -/
 lemma weight_positive_of_nonzero
     (v : Vec F k)
     (hv : v ≠ 0) :
     ∥v∥₀ > 0 := by
-  -- v ≠ 0 means there exists some index where v is nonzero
-  have h_exists : ∃ i : Fin k, v i ≠ 0 := by
-    by_contra h
-    push Not at h
-    -- If v i = 0 for all i, then v = 0
-    have v_zero : v = 0 := by
-      funext i
-      simp [h i]
-    contradiction
-
-  -- Get the witness
-  obtain ⟨i, hi⟩ := h_exists
-
-  -- The set {i | v i ≠ 0} is nonempty
-  have h_nonempty : Nonempty { j : Fin k | v j ≠ 0 } := by
-    use i
-    exact hi
-
-  -- A nonempty finite set has positive cardinality
-  have h_pos : 0 < Fintype.card { j : Fin k | v j ≠ 0 } := by
-    apply Fintype.card_pos_iff.mpr
-    exact h_nonempty
-  simpa [weightVec] using h_pos
+  exact Nat.pos_of_ne_zero (fun h => hv ((weightVec_eq_zero_iff v).mp h))
 
 /-- Distance from a vector to a subspace
 

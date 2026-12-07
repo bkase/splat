@@ -74,20 +74,8 @@ lemma matrix_injective_iff_nullspace_eq_bot
     {m n : ℕ} (A : Mat F m n) :
     Function.Injective (Matrix.mulVec A) ↔
     Mat.nullspace (F := F) A = ⊥ := by
-  constructor
-  · intro h
-    have hLin : Function.Injective (Matrix.mulVecLin A) := by
-      intro v w hvw
-      apply h
-      simpa [Matrix.mulVec, Matrix.mulVecLin_apply] using hvw
-    simpa [Mat.nullspace] using (LinearMap.ker_eq_bot).2 hLin
-  · intro h
-    have hLin : Function.Injective (Matrix.mulVecLin A) := by
-      refine (LinearMap.ker_eq_bot).1 ?_
-      simpa [Mat.nullspace] using h
-    intro v w hvw
-    apply hLin
-    simpa [Matrix.mulVec, Matrix.mulVecLin_apply] using hvw
+  rw [Mat.nullspace]
+  exact (LinearMap.ker_eq_bot (f := Matrix.mulVecLin A)).symm
 
 end Mat
 
@@ -109,60 +97,20 @@ def basisMatrix (V : SubspaceVec (F := F) m) :
 lemma range_basisMatrix (V : SubspaceVec (F := F) m) :
     have A := basisMatrix (F := F) V
     V = Mat.range A := by
-  let b : Module.Basis (Fin (Module.finrank F V)) F V := Module.finBasis F V
-  -- 1) The range of `mulVecLin` is the span of the columns.
-  have hrange :
-      Mat.range (basisMatrix (F := F) V)
-        = Submodule.span F
-            (Set.range fun j : Fin (Module.finrank F V) =>
-              (basisMatrix (F := F) V).col j) := by
-    simp only [Mat.range]
-    exact Matrix.range_mulVecLin (basisMatrix (F := F) V)
-  -- 2) Those columns are exactly the coerced basis vectors of `V`.
-  have hcols :
-      (fun j : Fin (Module.finrank F V) =>
-        (basisMatrix (F := F) V).col j)
-        = fun j => (b j : Vec F m) := by
-    funext j i
-    simp [Mat.col, basisMatrix, b]
-  -- 3) The span of those vectors equals `V`.
-  have himage :
-      ((fun v : V => (v : Vec F m)) '' Set.range
-          (fun j : Fin (Module.finrank F V) => b j))
-        = Set.range (fun j : Fin (Module.finrank F V) => (b j : Vec F m)) := by
-    ext x; constructor
-    · rintro ⟨v, ⟨j, rfl⟩, rfl⟩; exact ⟨j, rfl⟩
-    · rintro ⟨j, rfl⟩; exact ⟨_, ⟨j, rfl⟩, rfl⟩
-  have hspan_coe :
-      Submodule.span F
-          (Set.range fun j : Fin (Module.finrank F V) =>
-              (b j : Vec F m)) = V := by
-    have hmap :=
-      (Submodule.map_span (V.subtype)
-        (Set.range fun j : Fin (Module.finrank F V) => b j))
-    have hmap' :
-        Submodule.map V.subtype (⊤ : Submodule F V)
-          = Submodule.span F
-              ((fun v : V => (v : Vec F m)) '' Set.range
-                (fun j : Fin (Module.finrank F V) => b j)) := by
-      simpa [b.span_eq] using hmap
-    have hspan_image :
-        V =
-          Submodule.span F
-            ((fun v : V => (v : Vec F m)) '' Set.range
-              (fun j : Fin (Module.finrank F V) => b j)) := by
-      simpa [Submodule.map_subtype_top] using hmap'
-    simpa [himage] using hspan_image.symm
-  -- 4) Combine the equalities.
-  have hspan :
-      Submodule.span F
-          (Set.range fun j : Fin (Module.finrank F V) =>
-              (basisMatrix (F := F) V).col j) = V := by
-    simpa [hcols] using hspan_coe
-  have h :
-      Mat.range (basisMatrix (F := F) V) = V := by
-    simp [hrange, hspan]
-  simpa using h.symm
+  classical
+  dsimp only
+  have hrange : Mat.range (basisMatrix V) =
+      Submodule.span F (Set.range fun j => Mat.col (basisMatrix V) j) := by
+    rw [Mat.range]
+    exact Matrix.range_mulVecLin (basisMatrix V)
+  have hcols : (fun j => Mat.col (basisMatrix V) j) =
+      fun j => ((Module.finBasis F V) j : Vec F m) := by
+    ext j i
+    simp only [Mat.col, basisMatrix]
+  rw [hrange, hcols]
+  have h := congrArg (Submodule.map V.subtype) (Module.finBasis F V).span_eq
+  simpa only [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp',
+    Submodule.subtype_apply] using h.symm
 
 /-- `x ∈ N(C)` iff `C x = 0`. -/
 lemma mem_nullspace_iff {m k : ℕ} (C : Mat F k m) (x : Vec F m) :
